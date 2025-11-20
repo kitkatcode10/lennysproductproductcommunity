@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { supabase } from '../lib/supabase'
 import ProductCard from './ProductCard'
 import ProductDetail from './ProductDetail'
 
@@ -16,96 +17,90 @@ interface Product {
   fullReview?: string
 }
 
-// Hardcoded example data
-const exampleProducts: Product[] = [
-  {
-    id: '1',
-    name: 'Notion',
-    website_url: 'https://notion.so',
-    category: 'Productivity',
-    description: 'All-in-one workspace for notes, docs, and collaboration',
-    recommendedBy: 'Lenny Rachitsky',
-    episodeDate: 'Nov 2024',
-    reviewText: 'The best tool for organizing thoughts and building knowledge bases.',
-    fullReview: 'Notion has completely transformed how I organize my work. The flexibility to create databases, pages, and templates makes it indispensable for product management.',
-  },
-  {
-    id: '2',
-    name: 'Linear',
-    website_url: 'https://linear.app',
-    category: 'Development',
-    description: 'The issue tracking tool you\'ll enjoy using',
-    recommendedBy: 'Shreyas Doshi',
-    episodeDate: 'Oct 2024',
-    reviewText: 'Beautiful, fast, and built for modern product teams.',
-    fullReview: 'Linear is the first issue tracker that actually makes sense. The keyboard shortcuts, the speed, the attention to detail - it\'s what every tool should aspire to be.',
-  },
-  {
-    id: '3',
-    name: 'Figma',
-    website_url: 'https://figma.com',
-    category: 'Design',
-    description: 'The collaborative interface design tool',
-    recommendedBy: 'Julie Zhuo',
-    episodeDate: 'Sep 2024',
-    reviewText: 'Essential for any product team working on interfaces.',
-    fullReview: 'Figma changed everything about how we design. The real-time collaboration means design and engineering can work together seamlessly.',
-  },
-  {
-    id: '4',
-    name: 'Loom',
-    website_url: 'https://loom.com',
-    category: 'Communication',
-    description: 'Video messaging for work',
-    recommendedBy: 'Brian Chesky',
-    episodeDate: 'Aug 2024',
-    reviewText: 'The fastest way to explain complex ideas.',
-    fullReview: 'Loom has replaced so many meetings. Being able to show instead of tell makes communication so much more effective.',
-  },
-  {
-    id: '5',
-    name: 'Superhuman',
-    website_url: 'https://superhuman.com',
-    category: 'Productivity',
-    description: 'The fastest email experience ever made',
-    recommendedBy: 'Rahul Vohra',
-    episodeDate: 'Jul 2024',
-    reviewText: 'Email that feels like magic.',
-    fullReview: 'Superhuman made me fall in love with email again. The speed, the keyboard shortcuts, the AI - it\'s everything email should have been from the start.',
-  },
-  {
-    id: '6',
-    name: 'Retool',
-    website_url: 'https://retool.com',
-    category: 'Development',
-    description: 'Build internal tools, remarkably fast',
-    recommendedBy: 'David Hsu',
-    episodeDate: 'Jun 2024',
-    reviewText: 'Build admin panels and internal tools in minutes, not weeks.',
-    fullReview: 'Retool is like having a development team for internal tools. We\'ve built dashboards, admin panels, and workflows that would have taken weeks in days.',
-  },
-]
-
 type SortOption = 'name-asc' | 'recent'
 
 export default function ProductSearch() {
+  const [products, setProducts] = useState<Product[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [sortBy, setSortBy] = useState<SortOption>('recent')
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [selectedProductIndex, setSelectedProductIndex] = useState<number>(-1)
 
+  // Fetch products from Supabase
+  useEffect(() => {
+    async function fetchProducts() {
+      try {
+        setLoading(true)
+        setError(null)
+        
+        // Fetch products with reviews and guest information
+        const { data, error: fetchError } = await supabase
+          .from('products')
+          .select(`
+            *,
+            product_reviews(*, guests(*), episodes(*))
+          `)
+          .order('created_at', { ascending: false })
+
+        if (fetchError) {
+          setError(fetchError.message)
+          return
+        }
+
+        if (data) {
+          // Transform products to include guest names
+          const productsWithGuests: Product[] = data.map((product: any) => {
+            const reviews = product.product_reviews || []
+            
+            // Get unique guest names who recommended this product
+            const guestNames = reviews
+              .map((review: any) => review.guests?.name)
+              .filter((name: string | undefined): name is string => Boolean(name))
+            
+            const uniqueGuests = Array.from(new Set(guestNames))
+            
+            // Get first review for preview text
+            const firstReview = reviews[0]
+            
+            return {
+              id: product.id,
+              name: product.name,
+              website_url: product.website_url,
+              category: product.category,
+              description: product.description,
+              recommendedBy: uniqueGuests.length > 0 ? uniqueGuests.join(', ') : undefined,
+              episodeDate: firstReview?.created_at ? new Date(firstReview.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : undefined,
+              reviewText: firstReview?.review_text?.substring(0, 100),
+              fullReview: firstReview?.review_text,
+            }
+          })
+
+          setProducts(productsWithGuests)
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch products')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchProducts()
+  }, [])
+
   // Get unique categories
   const categories = useMemo(() => {
-    const cats = exampleProducts
+    const cats = products
       .map((p) => p.category)
       .filter((c): c is string => Boolean(c))
     return Array.from(new Set(cats)).sort()
-  }, [])
+  }, [products])
 
   // Filter and sort products
   const filteredProducts = useMemo(() => {
-    let filtered = exampleProducts
+    let filtered = products
 
     // Filter by search query
     if (searchQuery.trim()) {
@@ -154,6 +149,22 @@ export default function ProductSearch() {
       setSelectedProductIndex(newIndex)
       setSelectedProduct(filteredProducts[newIndex])
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <p className="text-gray-500 font-parkinsans">Loading products...</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-red-500 font-parkinsans">Error loading products: {error}</p>
+      </div>
+    )
   }
 
   return (

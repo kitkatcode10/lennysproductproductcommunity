@@ -100,10 +100,10 @@ export default function ProductSearch() {
       )
     }
 
-    // Filter by category
-    if (selectedCategory) {
-      filtered = filtered.filter((product) => product.category === selectedCategory)
-    }
+    // Filter by category - REMOVED to ensure all products display
+    // if (selectedCategory) {
+    //   filtered = filtered.filter((product) => product.category === selectedCategory)
+    // }
 
     // Sort
     if (sortBy === 'name-asc') {

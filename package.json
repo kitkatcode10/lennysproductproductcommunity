@@ -2,25 +2,40 @@
   "name": "lennys-product-taste-community",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "mcp:test": "tsx src/mcp/test-scraper.ts",
+    "mcp:test:save": "SAVE_TO_SUPABASE=true tsx src/mcp/test-scraper.ts",
+    "mcp:server": "tsx src/mcp/server.ts",
+    "test:scraper": "node --import tsx scripts/test-scraper.ts",
+    "test:scraper:save": "SAVE_TO_SUPABASE=true tsx scripts/test-scraper.ts",
+    "test:scraper:tsnode": "ts-node scripts/test-scraper.ts" 
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.22.0",
+    "@supabase/supabase-js": "^2.83.0",
+    "axios": "^1.13.2",
+    "cheerio": "^1.1.0",
+    "dotenv": "^17.2.3",
     "next": "16.0.3",
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "ts-node": "^10.9.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/cheerio": "^0.22.35",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.0.3",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
   }
 }

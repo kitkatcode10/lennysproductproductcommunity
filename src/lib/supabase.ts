@@ -208,17 +208,19 @@ export async function getProducts(options?: {
   includeTasteSignals?: boolean
 }): Promise<{ data: Product[] | ProductWithRelations[] | null; error: Error | null }> {
   try {
+    let selectFields = ['*']
+
+    if (options?.includeReviews) {
+      selectFields.push('product_reviews(*, guests(*), episodes(*))')
+    }
+
+    if (options?.includeTasteSignals) {
+      selectFields.push('product_taste_signals(*, taste_signals(*))')
+    }
+
     let query = supabase
       .from('products')
-      .select(
-        options?.includeReviews || options?.includeTasteSignals
-          ? `
-            *,
-            ${options.includeReviews ? 'product_reviews(*, guests(*), episodes(*))' : ''},
-            ${options.includeTasteSignals ? 'product_taste_signals(*, taste_signals(*))' : ''}
-          `
-          : '*'
-      )
+      .select(selectFields.join(', '))
 
     if (options?.category) {
       query = query.eq('category', options.category)
@@ -246,7 +248,7 @@ export async function getProducts(options?: {
       return { data: null, error: new Error(error.message) }
     }
 
-    return { data: data as Product[] | ProductWithRelations[], error: null }
+    return { data: data as unknown as Product[] | ProductWithRelations[], error: null }
   } catch (error) {
     return {
       data: null,

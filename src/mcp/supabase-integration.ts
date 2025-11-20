@@ -97,7 +97,7 @@ async function findOrCreateProduct(
   // Try to find existing product by slug or URL
   const { data: existingProduct } = await supabase
     .from('products')
-    .select('id')
+    .select('id, website_url')
     .or(`slug.eq.${slug},website_url.eq.${productUrl}`)
     .single()
 

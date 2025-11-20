@@ -35,19 +35,13 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
 
       {product.recommendedBy && (
         <p className="text-sm text-gray-500 mb-2 font-parkinsans">
-          by {product.recommendedBy}
+          {product.recommendedBy}
         </p>
       )}
 
       {product.episodeDate && (
         <p className="text-xs text-gray-400 mb-4 font-parkinsans">
           {product.episodeDate}
-        </p>
-      )}
-
-      {product.reviewText && (
-        <p className="text-sm text-gray-600 line-clamp-2 mb-4 font-parkinsans">
-          {product.reviewText}
         </p>
       )}
 

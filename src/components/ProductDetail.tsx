@@ -126,27 +126,12 @@ export default function ProductDetail({
             </p>
           )}
 
-          {/* Guest recommendation section */}
-          {(product.recommendedBy || product.episodeDate || product.fullReview) && (
+          {/* Review text */}
+          {product.fullReview && (
             <div className="border-t border-gray-200 pt-8 mb-8">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4 font-parkinsans">
-                Recommendation
-              </h2>
-              {product.recommendedBy && (
-                <p className="text-base text-gray-700 mb-2 font-parkinsans">
-                  <span className="font-medium">Recommended by:</span> {product.recommendedBy}
-                </p>
-              )}
-              {product.episodeDate && (
-                <p className="text-sm text-gray-500 mb-4 font-parkinsans">
-                  {product.episodeDate}
-                </p>
-              )}
-              {product.fullReview && (
-                <blockquote className="text-base text-gray-700 italic border-l-4 border-gray-200 pl-4 font-parkinsans leading-relaxed">
-                  "{product.fullReview}"
-                </blockquote>
-              )}
+              <blockquote className="text-base text-gray-700 italic border-l-4 border-gray-200 pl-4 font-parkinsans leading-relaxed">
+                "{product.fullReview}"
+              </blockquote>
             </div>
           )}
 

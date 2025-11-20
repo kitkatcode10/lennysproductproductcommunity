@@ -36,11 +36,11 @@ export default function ProductSearch() {
         setLoading(true)
         setError(null)
         
-        // Fetch products - using simple * selector to eliminate any filter issues
+        // Fetch products with reviews and guest information
         // No filters or limits - fetch ALL products
         const { data, error: fetchError } = await supabase
           .from('products')
-          .select('*')
+          .select('*, product_reviews(*, guests(*), episodes(*))')
           .order('created_at', { ascending: false })
           .limit(1000) // Explicitly set high limit to ensure we get all products
 
@@ -50,18 +50,30 @@ export default function ProductSearch() {
         }
 
         if (data) {
-          // Transform products - using simple * selector, reviews will be fetched separately if needed
+          // Transform products to include guest names and review information
           const productsWithGuests: Product[] = data.map((product: any) => {
+            const reviews = product.product_reviews || []
+            
+            // Get unique guest names who recommended this product
+            const guestNames = reviews
+              .map((review: any) => review.guests?.name)
+              .filter((name: string | undefined): name is string => Boolean(name))
+            
+            const uniqueGuests = Array.from(new Set(guestNames))
+            
+            // Get first review for preview text
+            const firstReview = reviews[0]
+            
             return {
               id: product.id,
               name: product.name,
               website_url: product.website_url,
               category: product.category,
               description: product.description,
-              recommendedBy: undefined, // Will be populated if reviews are fetched separately
-              episodeDate: undefined,
-              reviewText: undefined,
-              fullReview: undefined,
+              recommendedBy: uniqueGuests.length > 0 ? uniqueGuests.join(', ') : undefined,
+              episodeDate: firstReview?.created_at ? new Date(firstReview.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : undefined,
+              reviewText: firstReview?.review_text?.substring(0, 100),
+              fullReview: firstReview?.review_text,
             }
           })
 

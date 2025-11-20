@@ -37,6 +37,7 @@ export default function ProductSearch() {
         setError(null)
         
         // Fetch products with reviews and guest information
+        // No filters or limits - fetch ALL products
         const { data, error: fetchError } = await supabase
           .from('products')
           .select(`
@@ -44,6 +45,7 @@ export default function ProductSearch() {
             product_reviews(*, guests(*), episodes(*))
           `)
           .order('created_at', { ascending: false })
+          .limit(1000) // Explicitly set high limit to ensure we get all products
 
         if (fetchError) {
           setError(fetchError.message)
@@ -127,7 +129,7 @@ export default function ProductSearch() {
     }
 
     return filtered
-  }, [searchQuery, selectedCategory, sortBy])
+  }, [searchQuery, selectedCategory, sortBy, products])
 
   const handleProductClick = (product: Product) => {
     const index = filteredProducts.findIndex((p) => p.id === product.id)
